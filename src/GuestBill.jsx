@@ -7,7 +7,6 @@ const date = value => value ? new Intl.DateTimeFormat('es-CO', { day:'numeric', 
 const makeItem = (description = '', price = 0) => ({ id:crypto.randomUUID(), included:true, description, quantity:1, price, iva:false, rate:19 })
 const stayItem = booking => makeItem(`Hospedaje suite ${booking.unit} · ${booking.arrival} al ${booking.departure}`, Number(booking.amount || 0))
 const loadImage = src => new Promise(resolve => { const img = new Image(); img.onload=()=>{try{const canvas=document.createElement('canvas');canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;canvas.getContext('2d').drawImage(img,0,0);resolve(canvas.toDataURL('image/png'))}catch{resolve(null)}};img.onerror=()=>resolve(null);img.src=src })
-const demoSignature = () => {const canvas=document.createElement('canvas');canvas.width=500;canvas.height=200;const ctx=canvas.getContext('2d');ctx.strokeStyle='#305c50';ctx.fillStyle='#305c50';ctx.font='italic 46px cursive';ctx.fillText('Firma de prueba',30,100);ctx.beginPath();ctx.moveTo(30,112);ctx.bezierCurveTo(165,130,300,94,455,120);ctx.stroke();ctx.font='17px sans-serif';ctx.fillText('PRESENTACIÓN · SIN VALIDEZ',50,158);return canvas.toDataURL('image/png')}
 const addWatermark = (doc,logo) => {
   if (!logo) return
   try {
@@ -16,7 +15,7 @@ const addWatermark = (doc,logo) => {
     doc.addImage(logo,'PNG',42,105,126,84)
   } finally { doc.restoreGraphicsState() }
 }
-const demoIssuer = {issuer_name:'Aparta Suite La Flora',issuer_city:'Santiago de Cali',issuer_address:'Calle 49 Norte # 5N-68 · dirección de referencia',signer:'Firma de prueba',title:'Presentación del proyecto'}
+const demoIssuer = {issuer_name:'Aparta Suite La Flora',issuer_city:'Santiago de Cali',issuer_address:'Calle 49 Norte # 5N-68 · dirección de referencia',signer:'Andrea Mayorga',title:'Firma ilustrativa · presentación'}
 const paidFor = (booking, ledger) => ledger.filter(row => row.booking_id === booking.id && ['receipt','refund'].includes(row.kind)).reduce((sum,row) => sum + (row.kind === 'receipt' ? 1 : -1) * Number(row.amount || 0) * (row.reversal_of ? -1 : 1), 0)
 
 export default function GuestBill({ bookings, ledger, charges, apartments, signing, initialBooking, onClose }) {
@@ -63,7 +62,8 @@ export default function GuestBill({ bookings, ledger, charges, apartments, signi
     // Open while the click still has user activation; browsers block delayed popups.
     const printWindow = mode === 'print' ? window.open('', '_blank') : null
     const {default:jsPDF} = await import('jspdf')
-    const doc = new jsPDF(), selected = items.filter(item => item.included), [logo,seal] = await Promise.all([loadImage('/aparta-suite-logo.webp'),loadImage('/sello-la-flora.png')]), issuer = demo ? demoIssuer : signing
+    const doc = new jsPDF(), selected = items.filter(item => item.included), [logo,seal,signaturePreview] = await Promise.all([loadImage('/aparta-suite-logo.webp'),loadImage('/sello-la-flora.png'),demo?loadImage('/firma-andrea-mayorga-presentacion.png'):Promise.resolve(null)]), issuer = demo ? demoIssuer : signing
+    if(demo&&!signaturePreview){printWindow?.close();setError('No se pudo cargar la firma de presentación. Intenta de nuevo.');return}
     doc.setFillColor(39,68,60); doc.rect(0,0,210,43,'F')
     if(logo) try { doc.addImage(logo,'PNG',16,12,28,18.7) } catch { /* keep text header */ }
     doc.setTextColor(255,255,255); doc.setFontSize(16); doc.setFont('helvetica','bold'); doc.text(String(issuer.issuer_name).slice(0,60),logo?50:16,17,{maxWidth:145})
@@ -97,7 +97,7 @@ export default function GuestBill({ bookings, ledger, charges, apartments, signi
     }
     if (y > 220) { doc.addPage(); addWatermark(doc,logo); y = 22 }
     doc.setDrawColor(210,219,211); doc.line(16,y+3,194,y+3); y+=10
-    try { doc.addImage(demo?demoSignature():signing.signature,'PNG',18,y,48,19) } catch { /* omit invalid image */ }
+    try { doc.addImage(demo?signaturePreview:signing.signature,'PNG',18,y,70,16) } catch { /* omit invalid image */ }
     if (seal) doc.addImage(seal,'PNG',143,y-2,49,24)
     doc.setTextColor(68,78,70); doc.setFontSize(9); doc.text(String(issuer.signer||'Administración').slice(0,90),16,y+25)
     doc.setFontSize(8); doc.text(String(issuer.title||'Administración').slice(0,90),16,y+30)
@@ -123,7 +123,7 @@ export default function GuestBill({ bookings, ledger, charges, apartments, signi
     <div className="guest-bill-summary"><span>Subtotal <b>{COP(totals.subtotal)}</b></span><span>IVA elegido <b>{COP(totals.iva)}</b></span><span>Total <b>{COP(totals.total)}</b></span>{booking&&<><span>Pagos registrados <b>{COP(totals.paid)}</b></span><span>Saldo de esta cuenta <b>{COP(totals.balance)}</b></span></>}</div>
     {booking&&<p className="settings-hint">Los consumos guardados durante la estancia aparecen aquí. El IVA y los conceptos añadidos solo para este PDF no modifican la reserva ni registran dinero recibido; anota el pago por separado.</p>}
     <label className="guest-bill-check"><input type="checkbox" checked={demo} disabled={Boolean(booking?.is_demo)} onChange={event=>setPreviewDemo(event.target.checked)}/> Vista de presentación con datos y firma de prueba</label>
-    {demo&&<p className="guest-bill-notice">Documento de muestra: firma y dirección de referencia. El sello de la marca permanece igual; la cuenta está marcada como muestra y no tiene validez fiscal. Para una cuenta real, configura tus datos en Configuración.</p>}{error&&<p className="form-error" role="alert">{error}</p>}
+    {demo&&<p className="guest-bill-notice">Documento de muestra: firma ilustrativa «Andrea Mayorga» y dirección de referencia. El sello de la marca permanece igual; la cuenta está marcada como muestra y no tiene validez fiscal. Para una cuenta real, configura tus datos en Configuración.</p>}{error&&<p className="form-error" role="alert">{error}</p>}
     <div className="modal-actions"><button className="secondary-btn" onClick={onClose}>Cancelar</button><button className="secondary-btn" onClick={()=>generate('download')}><Download size={16}/> Descargar PDF</button><button className="primary-btn" onClick={()=>generate('print')}><Printer size={16}/> Abrir para imprimir</button></div>
   </section></div>
 }

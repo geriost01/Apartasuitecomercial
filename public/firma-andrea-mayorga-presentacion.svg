@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 260" role="img" aria-label="Firma estilizada Andrea Mayorga para presentación">
+  <defs>
+    <filter id="hand-drawn" x="-3%" y="-10%" width="106%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.022" numOctaves="2" seed="18" result="grain"/>
+      <feDisplacementMap in="SourceGraphic" in2="grain" scale="2" xChannelSelector="R" yChannelSelector="G"/>
+      <feMorphology operator="erode" radius="1.2"/>
+    </filter>
+  </defs>
+  <g transform="rotate(-2.5 600 130)" fill="#222327" stroke="#222327" filter="url(#hand-drawn)">
+    <text x="52" y="169" font-family="Z003, cursive" font-size="128" font-style="italic" font-weight="normal" letter-spacing="-9" stroke-width="0.2">Andrea Mayorga</text>
+    <path d="M157 194 C274 177 418 185 533 188 C702 191 901 167 1060 151 C1098 147 1121 149 1142 155" fill="none" stroke-width="3.1" stroke-linecap="round"/>
+    <path d="M64 162 C36 185 35 198 52 196 C69 194 91 183 110 178" fill="none" stroke-width="3.2" stroke-linecap="round"/>
+  </g>
+</svg>
