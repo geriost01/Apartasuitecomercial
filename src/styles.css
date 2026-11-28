@@ -727,3 +727,6 @@ html[data-theme="violet"] .danger-action:hover:not(:disabled){color:#fff5f7!impo
 .demo-seal-preview summary{cursor:pointer;font-weight:700}
 .demo-seal-preview img{display:block;width:min(290px,100%);margin:12px auto 0}
 .demo-seal-preview p{font-size:13px;color:var(--muted,#67746a)}
+@media(max-width:760px){
+ .calendar-mode .calendar-app-panel .booking-calendar{width:100%;min-width:100%;grid-template-columns:58px repeat(var(--calendar-days),minmax(0,1fr))}
+}
