@@ -8,7 +8,9 @@ export const billTotals = (items, paid = 0) => {
 }
 
 export const validBill = (items, paid) => {
-  const selected = items.filter(item => item.included)
+  // The editor starts with an empty row so staff can begin typing. An untouched
+  // row must not invalidate another completed concept on the same account.
+  const selected = items.filter(item => item.included && (item.description.trim() || Number(item.price) !== 0))
   return selected.length > 0 && selected.every(item =>
     item.description.trim().length > 0 && item.description.length <= 160 &&
     Number.isInteger(Number(item.quantity)) && Number(item.quantity) > 0 && Number(item.quantity) <= 1000 &&

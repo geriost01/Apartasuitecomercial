@@ -40,7 +40,12 @@ export default function GuestBill({ bookings, ledger, charges, apartments, signi
     setError('')
   }
   const update = (id, key, value) => setItems(list => list.map(item => item.id === id ? {...item,[key]:value} : item))
-  const add = kind => setItems(list => [...list,makeItem(kind === 'snack' ? 'Consumo de minibar / confitería' : kind === 'cleaning' ? 'Aseo adicional' : '')])
+  const add = kind => setItems(list => {
+    const description = kind === 'snack' ? 'Consumo de minibar / confitería' : kind === 'cleaning' ? 'Aseo adicional' : ''
+    const blank = list.findIndex(item => item.included && !item.description.trim() && Number(item.price) === 0)
+    if (blank < 0) return [...list,makeItem(description)]
+    return list.map((item,index) => index === blank ? {...item,description} : item)
+  })
   const copyForDian = async () => {
     if (booking && !booking.is_demo && booking.status !== 'checked_out') { setError('Finaliza la estancia antes de preparar los datos de la cuenta de salida.'); return }
     if (demo) { setError('Los datos de presentación no se copian para emitir una factura real en la DIAN. Desactiva la vista de muestra y configura los datos oficiales.'); return }
@@ -62,8 +67,9 @@ export default function GuestBill({ bookings, ledger, charges, apartments, signi
     setError('')
     // Open while the click still has user activation; browsers block delayed popups.
     const printWindow = mode === 'print' ? window.open('', '_blank') : null
+    try {
     const {default:jsPDF} = await import('jspdf')
-    const doc = new jsPDF(), selected = items.filter(item => item.included), [logo,seal,signaturePreview] = await Promise.all([loadImage('/aparta-suite-logo.webp'),loadImage('/sello-la-flora.png'),loadImage(demo?'/firma-andrea-mayorga-presentacion.png':signing.signature)]), issuer = demo ? demoIssuer : signing
+    const doc = new jsPDF(), selected = items.filter(item => item.included && item.description.trim()), [logo,seal,signaturePreview] = await Promise.all([loadImage('/aparta-suite-logo.webp'),loadImage('/sello-la-flora.png'),loadImage(demo?'/firma-andrea-mayorga-presentacion.png':signing.signature)]), issuer = demo ? demoIssuer : signing
     if(!signaturePreview){printWindow?.close();setError('No se pudo cargar la firma. Revisa la imagen guardada en Configuración e intenta de nuevo.');return}
     doc.setFillColor(39,68,60); doc.rect(0,0,210,43,'F')
     if(logo) try { doc.addImage(logo,'PNG',16,12,28,18.7) } catch { /* keep text header */ }
@@ -110,6 +116,11 @@ export default function GuestBill({ bookings, ledger, charges, apartments, signi
       if (printWindow) printWindow.location.href = url
       else { doc.save(fileName); setError('El navegador bloqueó la ventana de impresión; se descargó el PDF para imprimirlo.') }
       setTimeout(() => URL.revokeObjectURL(url), 120000)
+    }
+    } catch (err) {
+      printWindow?.close()
+      console.error('No se pudo generar la cuenta PDF:',err)
+      setError('No se pudo generar el PDF. Revisa la conexión e intenta de nuevo.')
     }
   }
   return <div className="modal-scrim" onMouseDown={onClose}><section className="modal-card guest-bill-modal" onMouseDown={event=>event.stopPropagation()} role="dialog" aria-modal="true" aria-label="Cuenta para el huésped">

@@ -19,3 +19,12 @@ test('rechaza cuenta vacía, precios negativos y tarifas fuera de rango', () => 
   assert.equal(validBill([{...item,iva:true,rate:120}],0),false)
   assert.equal(validBill([item],-1),false)
 })
+
+test('un renglón inicial vacío no bloquea la factura si hay un concepto válido', () => {
+  const items = [
+    { included: true, description: '', quantity: 1, price: 0, iva: false },
+    { included: true, description: 'Confitería', quantity: 2, price: 5000, iva: true },
+  ]
+  assert.equal(validBill(items, 0), true)
+  assert.deepEqual(billTotals(items, 0), { subtotal: 10000, iva: 1900, total: 11900, paid: 0, balance: 11900 })
+})
