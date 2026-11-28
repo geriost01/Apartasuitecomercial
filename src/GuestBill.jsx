@@ -8,12 +8,15 @@ const makeItem = (description = '', price = 0) => ({ id:crypto.randomUUID(), inc
 const stayItem = booking => makeItem(`Hospedaje suite ${booking.unit} · ${booking.arrival} al ${booking.departure}`, Number(booking.amount || 0))
 const loadImage = src => new Promise(resolve => { const img = new Image(); img.onload=()=>{try{const canvas=document.createElement('canvas');canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;canvas.getContext('2d').drawImage(img,0,0);resolve(canvas.toDataURL('image/png'))}catch{resolve(null)}};img.onerror=()=>resolve(null);img.src=src })
 const addWatermark = (doc,logo) => {
-  if (!logo) return
+  if (!logo || typeof doc.saveGraphicsState !== 'function' || typeof doc.restoreGraphicsState !== 'function' || typeof doc.setGState !== 'function' || typeof doc.GState !== 'function') return
+  let saved = false
   try {
     doc.saveGraphicsState()
+    saved = true
     doc.setGState(new doc.GState({opacity:0.065}))
     doc.addImage(logo,'PNG',42,105,126,84)
-  } finally { doc.restoreGraphicsState() }
+  } catch { /* keep PDF generation working if this jsPDF renderer lacks transparency support */ }
+  finally { if (saved) { try { doc.restoreGraphicsState() } catch { /* ignore renderer cleanup errors */ } } }
 }
 const demoIssuer = {issuer_name:'Aparta Suite La Flora',issuer_city:'Santiago de Cali',issuer_address:'Calle 49 Norte # 5N-68 · dirección de referencia',signer:'Andrea Mayorga',title:'Firma ilustrativa · presentación'}
 const paidFor = (booking, ledger) => ledger.filter(row => row.booking_id === booking.id && ['receipt','refund'].includes(row.kind)).reduce((sum,row) => sum + (row.kind === 'receipt' ? 1 : -1) * Number(row.amount || 0) * (row.reversal_of ? -1 : 1), 0)
@@ -120,7 +123,8 @@ export default function GuestBill({ bookings, ledger, charges, apartments, signi
     } catch (err) {
       printWindow?.close()
       console.error('No se pudo generar la cuenta PDF:',err)
-      setError('No se pudo generar el PDF. Revisa la conexión e intenta de nuevo.')
+      const reason = err instanceof Error ? err.message : String(err || 'Error inesperado')
+      setError(`No se pudo generar el PDF: ${reason.slice(0,140)}`)
     }
   }
   return <div className="modal-scrim" onMouseDown={onClose}><section className="modal-card guest-bill-modal" onMouseDown={event=>event.stopPropagation()} role="dialog" aria-modal="true" aria-label="Cuenta para el huésped">
