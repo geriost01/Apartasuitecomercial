@@ -42,6 +42,7 @@ export default function GuestBill({ bookings, ledger, charges, apartments, signi
   const update = (id, key, value) => setItems(list => list.map(item => item.id === id ? {...item,[key]:value} : item))
   const add = kind => setItems(list => [...list,makeItem(kind === 'snack' ? 'Consumo de minibar / confitería' : kind === 'cleaning' ? 'Aseo adicional' : '')])
   const copyForDian = async () => {
+    if (booking && !booking.is_demo && booking.status !== 'checked_out') { setError('Finaliza la estancia antes de preparar los datos de la cuenta de salida.'); return }
     if (demo) { setError('Los datos de presentación no se copian para emitir una factura real en la DIAN. Desactiva la vista de muestra y configura los datos oficiales.'); return }
     if (!name.trim() || !validBill(items,paid)) { setError('Completa el cliente y al menos un concepto con valor antes de copiar.'); return }
     setError('')
@@ -62,8 +63,8 @@ export default function GuestBill({ bookings, ledger, charges, apartments, signi
     // Open while the click still has user activation; browsers block delayed popups.
     const printWindow = mode === 'print' ? window.open('', '_blank') : null
     const {default:jsPDF} = await import('jspdf')
-    const doc = new jsPDF(), selected = items.filter(item => item.included), [logo,seal,signaturePreview] = await Promise.all([loadImage('/aparta-suite-logo.webp'),loadImage('/sello-la-flora.png'),demo?loadImage('/firma-andrea-mayorga-presentacion.png'):Promise.resolve(null)]), issuer = demo ? demoIssuer : signing
-    if(demo&&!signaturePreview){printWindow?.close();setError('No se pudo cargar la firma de presentación. Intenta de nuevo.');return}
+    const doc = new jsPDF(), selected = items.filter(item => item.included), [logo,seal,signaturePreview] = await Promise.all([loadImage('/aparta-suite-logo.webp'),loadImage('/sello-la-flora.png'),loadImage(demo?'/firma-andrea-mayorga-presentacion.png':signing.signature)]), issuer = demo ? demoIssuer : signing
+    if(!signaturePreview){printWindow?.close();setError('No se pudo cargar la firma. Revisa la imagen guardada en Configuración e intenta de nuevo.');return}
     doc.setFillColor(39,68,60); doc.rect(0,0,210,43,'F')
     if(logo) try { doc.addImage(logo,'PNG',16,12,28,18.7) } catch { /* keep text header */ }
     doc.setTextColor(255,255,255); doc.setFontSize(16); doc.setFont('helvetica','bold'); doc.text(String(issuer.issuer_name).slice(0,60),logo?50:16,17,{maxWidth:145})
@@ -97,7 +98,7 @@ export default function GuestBill({ bookings, ledger, charges, apartments, signi
     }
     if (y > 220) { doc.addPage(); addWatermark(doc,logo); y = 22 }
     doc.setDrawColor(210,219,211); doc.line(16,y+3,194,y+3); y+=10
-    try { doc.addImage(demo?signaturePreview:signing.signature,'PNG',18,y,70,16) } catch { /* omit invalid image */ }
+    doc.addImage(signaturePreview,'PNG',18,y,70,16)
     if (seal) doc.addImage(seal,'PNG',143,y-2,49,24)
     doc.setTextColor(68,78,70); doc.setFontSize(9); doc.text(String(issuer.signer||'Administración').slice(0,90),16,y+25)
     doc.setFontSize(8); doc.text(String(issuer.title||'Administración').slice(0,90),16,y+30)
