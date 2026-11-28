@@ -49,6 +49,28 @@ test('un consumo del huésped es un cargo separado y exige precio y huésped', (
   assert.equal(parseModelJson(JSON.stringify({ reply: 'Falta huésped.', draft: { ...charge, guest_name: undefined } })).draft, null)
 })
 
+test('el asistente prepara acciones operativas válidas y rechaza borradores incompletos', () => {
+  const id = '9dfba42b-6f59-40bc-bdb3-24a54d5d3b31'
+  const drafts = [
+    { type: 'receipt', booking_id: id, amount: 125000, description: 'Abono confirmado', posted_on: '2026-12-01', payment_method: 'Efectivo' },
+    { type: 'booking_status', booking_id: id, status: 'checked_out' },
+    { type: 'booking_update', booking_id: id, changes: { guest_name: 'Ana Pérez' } },
+    { type: 'task_status', task_id: id, status: 'done' },
+    { type: 'request_response', request_id: id, status: 'approved', response: 'Aprobada por administración.' },
+    { type: 'invoice', booking_id: id },
+    { type: 'void_guest_charge', charge_id: id },
+  ]
+  for (const draft of drafts) assert.equal(parseModelJson(JSON.stringify({ reply: 'Revisa esta acción.', draft })).draft.type, draft.type)
+  for (const draft of [
+    { type: 'receipt', booking_id: id, amount: 0, description: 'Pago', posted_on: '2026-12-01', payment_method: 'Efectivo' },
+    { type: 'booking_status', booking_id: id, status: 'delete' },
+    { type: 'booking_update', booking_id: id, changes: { status: 'cancelled' } },
+    { type: 'task_status', task_id: id, status: 'delete' },
+    { type: 'request_response', request_id: id, status: 'approved' },
+    { type: 'invoice', booking_id: 'no-es-uuid' },
+  ]) assert.equal(parseModelJson(JSON.stringify({ reply: 'Falta revisar.', draft })).draft, null)
+})
+
 test('una respuesta en prosa sigue siendo legible sin tarjeta de guardado', () => {
   const result = parseModelJson('En la información disponible no hay pagos registrados.')
   assert.match(result.reply, /no hay pagos/)
