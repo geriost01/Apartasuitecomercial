@@ -29,6 +29,8 @@ export default function GuestBill({ bookings, ledger, charges, apartments, signi
   const [documentId,setDocumentId] = useState('')
   const [items,setItems] = useState(()=>itemsFor(initialBooking))
   const [error,setError] = useState('')
+  const [success,setSuccess] = useState('')
+  const [generating,setGenerating] = useState(false)
   const [copied,setCopied] = useState(false)
   const [previewDemo,setPreviewDemo] = useState(!signing?.signature || !signing?.issuer_address)
   const booking = bookings.find(row => row.id === bookingId)
@@ -67,7 +69,7 @@ export default function GuestBill({ bookings, ledger, charges, apartments, signi
     if (booking && !booking.is_demo && booking.status !== 'checked_out') { setError('Finaliza la estancia antes de generar la cuenta de salida.'); return }
     if (!name.trim() || !validBill(items,paid)) { setError('Escribe el cliente y revisa conceptos, cantidades, valores e IVA. Selecciona al menos un concepto con valor.'); return }
     if (!demo && (!signing?.issuer_address?.trim() || !signing?.issuer_name?.trim() || !signing?.signature)) { setError('Configura nombre, dirección y firma autorizada en Configuración → Datos oficiales antes de imprimir una cuenta real.'); return }
-    setError('')
+    setError(''); setSuccess(''); setGenerating(true)
     // Open while the click still has user activation; browsers block delayed popups.
     const printWindow = mode === 'print' ? window.open('', '_blank') : null
     try {
@@ -112,12 +114,12 @@ export default function GuestBill({ bookings, ledger, charges, apartments, signi
     doc.setTextColor(68,78,70); doc.setFontSize(9); doc.text(String(issuer.signer||'Administración').slice(0,90),16,y+25)
     doc.setFontSize(8); doc.text(String(issuer.title||'Administración').slice(0,90),16,y+30)
     const fileName = `cuenta-huesped-${(booking ? getUnit(booking.apartment_id) : name.trim()).replace(/[^\w-]/g,'-')}.pdf`
-    if (mode === 'download') doc.save(fileName)
+    if (mode === 'download') { doc.save(fileName); setSuccess('PDF descargado. Revisa la carpeta Descargas.') }
     else {
       doc.autoPrint()
       const url = URL.createObjectURL(doc.output('blob'))
-      if (printWindow) printWindow.location.href = url
-      else { doc.save(fileName); setError('El navegador bloqueó la ventana de impresión; se descargó el PDF para imprimirlo.') }
+      if (printWindow) { printWindow.location.href = url; setSuccess('PDF abierto para imprimir.') }
+      else { doc.save(fileName); setSuccess('El navegador bloqueó la impresión; descargamos el PDF para que puedas imprimirlo.') }
       setTimeout(() => URL.revokeObjectURL(url), 120000)
     }
     } catch (err) {
@@ -125,7 +127,7 @@ export default function GuestBill({ bookings, ledger, charges, apartments, signi
       console.error('No se pudo generar la cuenta PDF:',err)
       const reason = err instanceof Error ? err.message : String(err || 'Error inesperado')
       setError(`No se pudo generar el PDF: ${reason.slice(0,140)}`)
-    }
+    } finally { setGenerating(false) }
   }
   return <div className="modal-scrim" onMouseDown={onClose}><section className="modal-card guest-bill-modal" onMouseDown={event=>event.stopPropagation()} role="dialog" aria-modal="true" aria-label="Cuenta para el huésped">
     <div className="modal-head"><div><h2>Cuenta para el huésped</h2><p>Escoge solo lo que vas a cobrar. Abre el PDF para imprimirlo.</p></div><button className="icon-btn" aria-label="Cerrar" onClick={onClose}><X size={18}/></button></div>
@@ -137,7 +139,7 @@ export default function GuestBill({ bookings, ledger, charges, apartments, signi
     <div className="guest-bill-summary"><span>Subtotal <b>{COP(totals.subtotal)}</b></span><span>IVA (19% si se marca) <b>{COP(totals.iva)}</b></span><span>Total <b>{COP(totals.total)}</b></span>{booking&&<><span>Pagos registrados <b>{COP(totals.paid)}</b></span><span>Saldo de esta cuenta <b>{COP(totals.balance)}</b></span></>}</div>
     {booking&&<p className="settings-hint">Los consumos guardados durante la estancia aparecen aquí. El IVA y los conceptos añadidos solo para este PDF no modifican la reserva ni registran dinero recibido; anota el pago por separado.</p>}
     <label className="guest-bill-check"><input type="checkbox" checked={demo} disabled={Boolean(booking?.is_demo)} onChange={event=>setPreviewDemo(event.target.checked)}/> Vista de presentación con datos y firma de prueba</label>
-    {demo&&<p className="guest-bill-notice">Documento de muestra: firma ilustrativa «Andrea Mayorga» y dirección de referencia. El sello de la marca permanece igual; la cuenta está marcada como muestra y no tiene validez fiscal. Para una cuenta real, configura tus datos en Configuración.</p>}{error&&<p className="form-error" role="alert">{error}</p>}
-    <div className="modal-actions"><button className="secondary-btn" onClick={onClose}>Cancelar</button><button className="secondary-btn" onClick={()=>generate('download')}><Download size={16}/> Descargar PDF</button><button className="primary-btn" onClick={()=>generate('print')}><Printer size={16}/> Abrir para imprimir</button></div>
+    {demo&&<p className="guest-bill-notice">Documento de muestra: firma ilustrativa «Andrea Mayorga» y dirección de referencia. El sello de la marca permanece igual; la cuenta está marcada como muestra y no tiene validez fiscal. Para una cuenta real, configura tus datos en Configuración.</p>}{error&&<p className="form-error" role="alert">{error}</p>}{success&&<p className="login-notice" role="status">{success}</p>}
+    <div className="modal-actions"><button className="secondary-btn" onClick={onClose}>Cancelar</button><button className="secondary-btn" disabled={generating} onClick={()=>generate('download')}><Download size={16}/> {generating?'Generando…':'Descargar PDF'}</button><button className="primary-btn" disabled={generating} onClick={()=>generate('print')}><Printer size={16}/> {generating?'Generando…':'Abrir para imprimir'}</button></div>
   </section></div>
 }
