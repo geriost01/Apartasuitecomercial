@@ -1,14 +1,23 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 260" role="img" aria-label="Firma estilizada Andrea Mayorga para presentación">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 260" role="img" aria-label="Firma manuscrita ilustrativa Andrea Mayorga">
   <defs>
-    <filter id="hand-drawn" x="-3%" y="-10%" width="106%" height="120%">
-      <feTurbulence type="fractalNoise" baseFrequency="0.022" numOctaves="2" seed="18" result="grain"/>
-      <feDisplacementMap in="SourceGraphic" in2="grain" scale="2" xChannelSelector="R" yChannelSelector="G"/>
-      <feMorphology operator="erode" radius="1.2"/>
+    <filter id="ink" x="-3%" y="-10%" width="106%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="31" result="grain"/>
+      <feDisplacementMap in="SourceGraphic" in2="grain" scale="1.2" xChannelSelector="R" yChannelSelector="G"/>
     </filter>
   </defs>
-  <g transform="rotate(-2.5 600 130)" fill="#222327" stroke="#222327" filter="url(#hand-drawn)">
-    <text x="52" y="169" font-family="Z003, cursive" font-size="128" font-style="italic" font-weight="normal" letter-spacing="-9" stroke-width="0.2">Andrea Mayorga</text>
-    <path d="M157 194 C274 177 418 185 533 188 C702 191 901 167 1060 151 C1098 147 1121 149 1142 155" fill="none" stroke-width="3.1" stroke-linecap="round"/>
-    <path d="M64 162 C36 185 35 198 52 196 C69 194 91 183 110 178" fill="none" stroke-width="3.2" stroke-linecap="round"/>
+  <g transform="rotate(-2 560 130)" fill="none" stroke="#202124" stroke-linecap="round" stroke-linejoin="round" filter="url(#ink)">
+    <g stroke-width="5.6">
+      <path d="M39 160 C65 149 82 105 101 65 C110 47 125 42 129 56 C132 68 104 137 93 167 C87 181 86 190 94 189 C107 188 131 150 150 111 C161 88 172 77 179 91 C187 108 172 148 169 166 M63 139 C99 129 138 139 187 150"/>
+      <path d="M169 166 C184 144 198 129 207 136 C216 144 196 166 207 165 C219 163 230 141 242 136 C248 133 244 154 241 163 C239 172 253 161 265 148"/>
+      <path d="M265 148 C278 130 301 125 308 139 C313 149 299 163 287 164 C275 165 284 148 296 140 C304 134 310 139 309 152 C310 164 318 164 332 149 C349 129 364 98 372 68 C378 48 390 45 392 60 C393 84 355 158 351 169 C350 175 365 160 376 148"/>
+      <path d="M376 148 C394 130 407 132 403 141 C399 151 390 162 402 162 C414 160 421 140 435 139 C450 138 438 151 426 158 C421 163 435 164 447 157 C458 151 466 134 479 137 C491 140 477 163 464 165 C453 166 466 146 478 140 C487 133 491 144 486 157 C483 169 502 163 516 149"/>
+      <path d="M547 164 C560 130 569 76 586 62 C599 51 594 104 592 148 C591 162 597 165 607 147 C625 114 641 69 654 67 C668 66 642 148 641 165 C642 172 658 151 672 137 C681 129 686 131 680 150 C677 160 680 164 693 154"/>
+      <path d="M693 154 C707 137 722 133 730 139 C738 148 718 164 709 164 C703 165 711 144 724 139 C733 135 735 149 733 160 C732 168 744 160 757 149"/>
+      <path d="M757 149 C770 137 785 126 790 132 C794 138 779 161 785 164 C795 170 818 137 827 130 C819 151 802 184 787 205 C772 228 750 229 752 216 C753 203 779 188 813 175 C833 167 844 155 851 148"/>
+      <path d="M851 148 C860 130 885 126 893 142 C901 158 884 170 869 166 C855 161 856 143 872 137 C885 130 900 138 909 148"/>
+      <path d="M909 148 C921 135 934 129 939 133 C945 138 923 161 932 164 C941 166 952 143 967 136 C974 131 976 138 967 150 C958 161 954 172 969 166 C983 158 993 137 1009 136 C1021 138 1010 158 998 165 C989 169 998 145 1013 138 C1024 130 1029 145 1025 157 C1022 170 1044 160 1067 143"/>
+    </g>
+    <path d="M105 190 C251 183 404 190 550 183 C721 175 910 179 1074 152 C1094 148 1102 151 1108 155" stroke-width="2.8"/>
+    <path d="M40 161 C19 175 20 187 34 190 C45 192 70 182 88 174" stroke-width="3"/>
   </g>
 </svg>
