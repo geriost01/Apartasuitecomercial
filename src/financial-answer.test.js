@@ -15,6 +15,7 @@ test('separa efectivo recibido, reservas por cobrar y cifras de muestra sin dupl
   assert.match(reply,/\$\s*290\.000 por cobrar/)
   assert.match(reply,/\$\s*20\.000 recibidos de muestra/)
   assert.match(reply,/\$\s*60\.000 pendientes de muestra/)
+  assert.match(answerMonthlyCashQuestion('¿Qué ingresos hubo este mes?',real,null),/290\.000 por cobrar de 1 reserva con llegada/)
 })
 
 test('deja consultas distintas al análisis del asistente', () => {
