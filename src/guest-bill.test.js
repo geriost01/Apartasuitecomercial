@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import { strict as assert } from 'node:assert'
-import { billTotals, validBill } from './guest-bill.js'
+import { billTotals, conceptFitsPage, summaryFitsPage, validBill } from './guest-bill.js'
 
 test('cuenta solo conceptos escogidos y separa IVA de pagos recibidos', () => {
   const items = [
@@ -27,4 +27,12 @@ test('un renglón inicial vacío no bloquea la factura si hay un concepto válid
   ]
   assert.equal(validBill(items, 0), true)
   assert.deepEqual(billTotals(items, 0), { subtotal: 10000, iva: 1900, total: 11900, paid: 0, balance: 11900 })
+})
+
+test('reserva espacio para conceptos largos, IVA y todos los totales del PDF', () => {
+  assert.equal(conceptFitsPage(250, 3, true), false)
+  assert.equal(conceptFitsPage(240, 2, true), true)
+  assert.equal(summaryFitsPage(215, 5), false)
+  assert.equal(summaryFitsPage(210, 5), true)
+  assert.equal(summaryFitsPage(215, 4), true)
 })
