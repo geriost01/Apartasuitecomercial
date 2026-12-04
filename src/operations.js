@@ -32,5 +32,5 @@ export function stayMetrics(bookings, units, month) {
     const full = Math.max(1, dateDistance(row.arrival, row.departure))
     revenue += days * Number(row.amount || 0) / full
   }
-  return { occupied, capacity, occupancy: capacity ? Math.round(occupied / capacity * 100) : 0, adr: occupied ? Math.round(revenue / occupied) : 0, revpar: capacity ? Math.round(revenue / capacity) : 0 }
+  return { occupied, capacity, occupancy: capacity ? Math.round(occupied / capacity * 1000) / 10 : 0, adr: occupied ? Math.round(revenue / occupied) : 0, revpar: capacity ? Math.round(revenue / capacity) : 0 }
 }

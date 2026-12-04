@@ -21,5 +21,11 @@ test('métricas reparten la estancia que cruza de mes y excluyen cancelaciones',
     { arrival:'2026-11-29', departure:'2026-12-03', amount:400000, status:'checked_out' },
     { arrival:'2026-12-10', departure:'2026-12-12', amount:600000, status:'cancelled' },
   ]
-  assert.deepEqual(stayMetrics(bookings, [{id:1},{id:2}], '2026-12'), { occupied:2, capacity:62, occupancy:3, adr:100000, revpar:3226 })
+  assert.deepEqual(stayMetrics(bookings, [{id:1},{id:2}], '2026-12'), { occupied:2, capacity:62, occupancy:3.2, adr:100000, revpar:3226 })
+})
+
+test('una ocupación pequeña no se presenta como cero', () => {
+  const result = stayMetrics([{ arrival:'2026-12-15', departure:'2026-12-17', amount:420000, status:'confirmed' }], Array.from({length:24},(_,id)=>({id})), '2026-12')
+  assert.equal(result.occupancy, 0.3)
+  assert.equal(result.occupied, 2)
 })
