@@ -402,7 +402,13 @@ Deno.serve(async (request) => {
   const body = await request.json().catch(() => null);
   if (!body || typeof body !== "object") return out(400, { error: "Solicitud inválida." });
 
-  if (body.action === "confirm") return await commitDraft(auth.service, body.draft, auth.user.id);
+  if (body.action === "confirm") {
+    // A client can call this endpoint directly. Apply the same strict validation
+    // used for model proposals before any write or status change.
+    const validated = normalizeModelDraft(body.draft);
+    if (!validated) return out(400, { error: "El borrador ya no es válido. Pide al asistente una propuesta nueva y revísala antes de confirmar." });
+    return await commitDraft(auth.service, validated, auth.user.id);
+  }
   if (body.action === "prepare_delete" || body.action === "execute_delete") {
     const { data: canManage, error: permissionError } = await auth.caller.rpc("la_flora_can_manage_staff");
     if (permissionError || canManage !== true)
@@ -414,6 +420,8 @@ Deno.serve(async (request) => {
       return out(400, { error: "Pide expresamente borrar todos los datos operativos para preparar la vista previa." });
     if (/\b(suite|apartamento|apto)\s*#?\s*\d{2,4}\b/.test(requestText))
       return out(200, { preview: null, message: "Mencionaste una suite específica. La opción disponible aquí borra datos operativos de todo el edificio, así que no voy a ampliarla a esa suite. Si eso es lo que quieres, formula la solicitud para todo el edificio." });
+    if (/\b(reserva\w*|pago\w*|ingreso\w*|gasto\w*|consumo\w*|aseo\w*|tarea\w*|solicitud\w*|liquidacion\w*|factura\w*|recibo\w*)\b/.test(requestText) || /\b(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre|este mes|mes pasado|20\d\d)\b/.test(requestText))
+      return out(200, { preview: null, message: "La petición menciona registros o fechas concretas. No se ampliará a todos los datos del edificio. Aclara el alcance; no se borró nada." });
     try {
       const counts = await countOperationalData(auth.service);
       const total = Object.values(counts).reduce((sum, count) => sum + Number(count || 0), 0);
