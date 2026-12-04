@@ -1,4 +1,7 @@
 export const IVA_RATE = 19
+// Leave room for all totals on the same page; jsPDF will not paginate text itself.
+export const summaryFitsPage = (y, rowCount, bottom = 265) => y + 10 + rowCount * 9 <= bottom
+export const conceptFitsPage = (y, lineCount, withTax, bottom = 270) => y + Math.max(7, lineCount * 5) + (withTax ? 7 : 0) + 5 <= bottom
 export const billTotals = (items, paid = 0) => {
   const selected = items.filter(item => item.included)
   const subtotal = selected.reduce((sum, item) => sum + Number(item.quantity) * Number(item.price), 0)
