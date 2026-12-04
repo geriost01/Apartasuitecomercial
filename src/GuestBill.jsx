@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Copy, Download, ExternalLink, FileText, Plus, Printer, X } from 'lucide-react'
-import { billTotals, IVA_RATE, validBill } from './guest-bill.js'
+import { billTotals, conceptFitsPage, IVA_RATE, summaryFitsPage, validBill } from './guest-bill.js'
 
 const COP = n => new Intl.NumberFormat('es-CO', { style:'currency', currency:'COP', maximumFractionDigits:0 }).format(n)
 const date = value => value ? new Intl.DateTimeFormat('es-CO', { day:'numeric', month:'long', year:'numeric' }).format(new Date(`${value}T12:00:00`)) : '—'
@@ -43,6 +43,8 @@ export default function GuestBill({ bookings, ledger, charges, apartments, signi
     setName(next?.guest_name || '')
     setItems(itemsFor(next))
     setError('')
+    setSuccess('')
+    setCopied(false)
   }
   const update = (id, key, value) => setItems(list => list.map(item => item.id === id ? {...item,[key]:value} : item))
   const add = kind => setItems(list => {
@@ -92,15 +94,15 @@ export default function GuestBill({ bookings, ledger, charges, apartments, signi
     doc.setDrawColor(220,225,219); doc.line(16,y,194,y); y += 9
     addWatermark(doc,logo)
     for (const item of selected) {
-      if (y > 254) { doc.addPage(); addWatermark(doc,logo); y = 22 }
       const amount = Number(item.quantity)*Number(item.price), tax = item.iva ? Math.round(amount*IVA_RATE/100) : 0
       const lines = doc.splitTextToSize(item.description.trim(),93)
+      if (!conceptFitsPage(y,lines.length,item.iva)) { doc.addPage(); addWatermark(doc,logo); y = 22 }
       doc.text(lines,16,y); doc.text(String(item.quantity),123,y,{align:'right'}); doc.text(COP(Number(item.price)),157,y,{align:'right'}); doc.text(COP(amount),194,y,{align:'right'})
       y += Math.max(7,lines.length*5)
       if (item.iva) { doc.setTextColor(100,106,98); doc.setFontSize(8); doc.text(`IVA ${IVA_RATE}%: ${COP(tax)}`,16,y); doc.setFontSize(9); doc.setTextColor(39,47,43); y += 7 }
       y += 5
     }
-    if (y > 236) { doc.addPage(); addWatermark(doc,logo); y = 22 }
+    if (!summaryFitsPage(y,booking?5:4)) { doc.addPage(); addWatermark(doc,logo); y = 22 }
     doc.line(16,y,194,y); y += 10
     for (const [label,value] of [['Subtotal',totals.subtotal],['IVA seleccionado',totals.iva],['Total',totals.total],['Pagos registrados de la reserva',totals.paid],['Saldo de esta cuenta',totals.balance]]) {
       if (!booking && label === 'Pagos registrados de la reserva') continue
